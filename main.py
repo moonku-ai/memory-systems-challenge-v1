@@ -31,9 +31,12 @@ Method (pure Python standard library, no network, deterministic):
    lives in the pinned tier, not in the retrieved beliefs).
 
 Usage: ``main.py [input.json [output.json]]``.  With no arguments it reads
-the single ``*.in`` file under ``/input`` and writes ``/output/<id>.out``,
-which is how the grader runs it.  Any failure still writes ``[]`` so the
-case degrades to memeval's empty result instead of crashing.
+the single ``*.in`` file under ``$MAKEFUN_INPUT_DIR`` when that is set,
+else ``/input``, and writes ``$MAKEFUN_OUTPUT_DIR/<id>.out`` when that is
+set, else ``/output/<id>.out`` — which is how the grader runs it (its
+container leaves both variables unset; a run on your own machine sets
+both).  Any failure still writes ``[]`` so the case degrades to memeval's
+empty result instead of crashing.
 """
 
 import json
@@ -490,7 +493,7 @@ def solve(case):
 def _find_input(argv):
     if len(argv) > 1:
         return argv[1], None
-    in_dir = "/input"
+    in_dir = os.environ.get("MAKEFUN_INPUT_DIR") or "/input"
     try:
         names = sorted(
             name for name in os.listdir(in_dir) if name.endswith(".in")
@@ -513,7 +516,8 @@ def main(argv):
     if len(argv) > 2:
         out_path = argv[2]
     elif case_id is not None:
-        out_path = os.path.join("/output", case_id + ".out")
+        out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
+        out_path = os.path.join(out_dir, case_id + ".out")
     try:
         if in_path is not None:
             case = _read_case(in_path)
